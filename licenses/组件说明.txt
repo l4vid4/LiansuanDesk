@@ -1,0 +1,23 @@
+联算台离线组件
+
+llama.cpp b13267 (fe1563f36)  x64 CUDA 13.5
+https://github.com/ggml-org/llama.cpp
+See llama.cpp-MIT.txt and llama/LICENSE-LLVM-OpenMP.
+
+Embedded CPython 3.13.9 x64
+https://www.python.org/downloads/release/python-3139/
+See py/LICENSE.txt.
+
+PySide6, Shiboken6, Qt 6.9.2 including Qt WebEngine. Dynamically linked, unmodified libraries.
+https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.9.2-src/
+https://download.qt.io/archive/qt/6.9/6.9.2/submodules/
+https://doc.qt.io/qt-6/qtwebengine-licensing.html
+See Qt-LGPLv3.txt, Qt-GPLv3.txt and Qt-Chromium.txt.
+
+NVIDIA CUDA runtime and cuBLAS
+https://docs.nvidia.com/cuda/eula/
+
+Microsoft runtime components
+https://visualstudio.microsoft.com/license-terms/
+
+模型文件需要自行选择。请按相应模型许可和第三方组件许可使用。

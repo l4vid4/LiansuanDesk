@@ -1,0 +1,19 @@
+联算台 · Apple 芯片 Mac 版
+适用 macOS 13.3 或以上系统，arm64。Intel Mac 请勿安装。
+安装前可在终端用 shasum -a 256 核对下载文件与 Mac-SHA256.txt。
+
+双击联算台-macOS-arm64.pkg，安装到启动磁盘的「应用程序」。需要管理员权限。
+如需自选位置，可改用联算台-macOS-arm64.app.zip，在 Mac 上通过归档实用工具解压，将「联算台」拖到所需目录。请勿在 Windows 上先解压。
+如已有旧版，请先退出并把旧应用移出「应用程序」。配对信息与模型独立保存。
+本包未使用 Apple Developer ID 签名或公证。系统拦截时先核对来源和文件摘要，仅在确认可信后按 Apple 指南操作。
+https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac
+
+首次运行时如果系统询问本地网络、钥匙串、指定模型目录访问权限，请按使用需要授权。
+调度主机可选 GGUF 目录或单个文件，默认监听 0.0.0.0:11434，模型别名 liansuan。客户端使用主机实际 IP，在「服务接口」复制 API Key，所有请求使用 Authorization: Bearer <密钥>。运行示例前复制密钥，再在终端执行 export LIANSUAN_API_KEY="$(pbpaste)"。默认每次打开应用生成随机密钥，也可在进程环境中设置 LIANSUAN_API_KEY，仅限可信隔离网络。
+算力节点可开启 CPU 与内存或 Metal 共享。建议先用「只共享 CPU 与内存」完成首次跨平台测试，再尝试 Metal。节点无须复制模型。
+连接时主机填写节点内网 IPv4 和四位数字配对码。请使用配对协议相同的 Windows 四位码版或此 Mac 版。仅在隔离可信局域网内开放 TCP 51681。
+Apple 芯片使用统一内存，混合模式会划分 CPU 和 Metal 的可用预算。界面中的显存和物理内存标称总量不能相加。预估容量受系统缓存和上下文长度影响。
+配对记录存放在登录钥匙串的 cn.liansuan.desk 项，应用偏好保存在 ~/Library/Application Support/LiansuanDesk，启动日志在 ~/Library/Logs/LiansuanDesk/startup.log。
+卸载时退出并移除应用，按需通过钥匙串访问删除上述项目。模型文件由用户自行管理。
+已打包本地 Python、PyObjC、llama.cpp b13267 和 RPC 组件，无需另装 Homebrew 或 Ollama。未包含模型文件。
+本版在 Windows 上组装，尚未在 Mac 实机验证安装、Metal 推理和跨系统联机。

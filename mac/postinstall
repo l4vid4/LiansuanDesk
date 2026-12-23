@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+umask 022
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+if [ "$3" != "/" ] || [ "$(/usr/sbin/sysctl -n hw.optional.arm64)" != "1" ]; then
+    echo "请在 Apple 芯片 Mac 的启动磁盘上安装。" >&2
+    exit 1
+fi
+src="$(cd "$(dirname "$0")" && pwd -P)"
+target=/Applications/联算台.app
+if [ -e "$target" ] || [ -L "$target" ]; then
+    echo "请先退出并移走应用程序目录中的旧版联算台。" >&2
+    exit 1
+fi
+stage="$(mktemp -d /Applications/.liansuan.XXXXXXXX)"
+trap 'rmdir "$stage" 2>/dev/null || true' EXIT
+/usr/bin/ditto -x -k "$src/app.zip" "$stage"
+test -x "$stage/联算台.app/Contents/MacOS/Liansuan"
+test -x "$stage/联算台.app/Contents/Resources/llama/llama-server"
+test -x "$stage/联算台.app/Contents/Resources/llama/ggml-rpc-server"
+/bin/mv -n "$stage/联算台.app" "$target"
+test ! -e "$stage/联算台.app"

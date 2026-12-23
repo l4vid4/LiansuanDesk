@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+umask 077
+base="$(cd "$(dirname "$0")/.." && pwd -P)"
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+unset PYTHONPATH PYTHONSTARTUP PYTHONINSPECT PYTHONUSERBASE PYTHONEXECUTABLE __PYVENV_LAUNCHER__
+export PYTHONHOME="$base/Resources/python" PYTHONUTF8=1
+log="$HOME/Library/Logs/LiansuanDesk"
+mkdir -p "$log"
+exec "$base/MacOS/python3.13" -B -s -S -P "$base/Resources/app/macdesk.py" >>"$log/startup.log" 2>&1

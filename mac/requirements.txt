@@ -1,0 +1,5 @@
+# Apple Silicon, CPython 3.13, packaged via prepare.py mac
+pyobjc-core==13.1
+pyobjc-framework-Cocoa==13.1
+pyobjc-framework-Security==13.1
+pyobjc-framework-WebKit==13.1

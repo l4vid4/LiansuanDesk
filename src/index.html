@@ -1,0 +1,79 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' qrc: 'unsafe-inline';style-src 'self' 'unsafe-inline';img-src 'self' data:"><title>联算台</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<aside>
+ <div class="brand"><svg viewBox="0 0 40 40"><path fill="#85e8d1" d="m20 1 18 10-18 10L2 11Z"/><path fill="#31baab" d="m2 16 18 10 18-10v6L20 32 2 22Z"/><path fill="#fff" d="m2 26 18 10 18-10v4L20 40 2 30Z"/></svg><div>联算台<small>LOCAL COMPUTE</small></div></div>
+ <div class="tab" id="role"><button onclick="go('overview')" id="hostrole" class="sel">调度主机</button><button onclick="go('worker')" id="nodeRole">算力节点</button></div>
+ <div class="caption">工作区</div>
+ <nav id="nav"><button data-go="overview"><i data-i="grid"></i>集群总览</button><button data-go="deploy"><i data-i="box"></i>模型部署</button><button data-go="service"><i data-i="api"></i>服务接口</button><button data-go="worker"><i data-i="share"></i>算力共享</button><button data-go="logs"><i data-i="log"></i>运行日志</button></nav>
+ <div class="spacer"></div>
+ <div class="foot"><div class="line"><i data-i="computer"></i><strong id="myname">本机</strong></div><span id="myip">正在检测网卡</span><div>llama.cpp · b13267</div></div>
+</aside>
+<main>
+ <header><div class="line"><span id="crumb">调度主机</span><em>/</em><b id="pagetitle">集群总览</b></div><div class="line"><span class="badge" id="status">初始化</span><button class="text" onclick="document.querySelector('#guide').showModal()"><i data-i="help"></i>使用指南</button></div></header>
+ <div id="error" hidden></div>
+ <div class="scroll" id="scroll">
+ <section id="overview">
+  <div class="title"><div><h1>集群总览</h1><p>汇总本机与在线节点的资源，每 6 秒更新。</p></div><button class="primary" onclick="openNodes()" data-idle><i data-i="plus"></i>添加节点</button></div>
+  <div id="metrics" class="stats"></div>
+  <div class="card tablecard">
+   <div class="head"><h2>设备列表 <span class="num" id="ncount">1</span></h2><span class="muted" id="summary"></span></div>
+   <div id="nodes"></div>
+   <div id="history" hidden></div>
+   <div class="dashed" id="joinhelp"><div class="tile"><i data-i="share"></i></div><div><b>让另一台电脑加入</b><p>在另一台电脑切换到「算力节点」，开启共享后，将配对信息粘贴到「添加节点」。</p></div></div>
+  </div>
+  <div class="band"><div class="line"><div class="tile"><i data-i="box"></i></div><div><b id="modeltip">本地模型</b><p id="modelhint">选择 GGUF 模型，设置 MoE 专家卸载与 API 端口。</p></div></div><button id="next" onclick="go(s.stage=='idle'?'deploy':'service')">配置模型<i data-i="arrow"></i></button></div>
+ </section>
+ <section id="deploy" hidden>
+  <div class="title"><div><h1>模型部署</h1><p>模型文件只需保存在调度主机上。首轮传输大模型需要一些时间。</p></div><button class="primary" id="start" onclick="start()"><i data-i="play"></i>启动模型</button></div>
+  <div class="card">
+   <div class="head"><h2>本地模型</h2><div class="line"><button data-idle onclick="call('folder')"><i data-i="folder"></i>选择目录</button><button data-idle onclick="call('file')">单个文件</button><button title="重新扫描" data-idle onclick="call('scan',{folder:s.folder})"><i data-i="refresh"></i></button></div></div>
+   <p id="path"></p>
+   <div class="fields wide"><label>模型文件<select id="models" data-idle></select></label><label>上下文长度<input type="number" id="ctx" value="4096" min="512" max="131072" step="512" data-idle></label><label>API 端口<input id="port" value="11434" type="number" min="1024" max="65535" data-idle></label></div>
+   <p id="modelinfo" class="info"></p>
+   <label class="check"><input id="autoBench" type="checkbox" checked data-idle>启动后自动测速 <span class="muted">使用内置短提示，最多生成 48 个 token</span></label>
+  </div>
+  <div class="card">
+   <div class="head"><h2>资源分配</h2><button class="on" id="qwenPreset" onclick="useQwenPreset()" hidden data-idle>使用 35B 单机配置 · 卸载 24 层</button></div>
+   <div class="scope"><label for="scope">参与设备</label><select id="scope" data-idle><option value="auto">自动选择（推荐）</option><option value="all">全部设备（含兼容性受限的显卡）</option><option value="memory">主机 + 节点 CPU 与内存</option><option value="solo">仅本机</option></select><small id="scopeNote"></small></div>
+   <div class="scope"><label for="output">输出层分配</label><select id="output" data-idle><option value="auto">智能选择（推荐）</option><option value="host">主机显卡优先</option><option value="legacy">原分配方式</option></select><small id="outputNote"></small></div>
+   <div class="fields"><label>MoE 专家卸载<select id="mode" data-idle><option value="auto">自动 · 按显存缺口</option><option value="manual">指定专家层数</option><option value="all">全部专家层</option><option value="off">关闭专家单独卸载</option></select></label><label id="countLabel" hidden>专家层数<input type="number" id="count" value="2" min="1" data-idle></label><label id="targetLabel">卸载到<select id="target" data-idle><option value="balance">主机与节点内存</option><option value="host">仅主机内存</option><option value="remote">仅节点内存</option></select></label><label>API 监听地址<input value="0.0.0.0 · 所有 IPv4 网卡" readonly></label></div>
+   <p class="warn">启动模型后，所有 IPv4 网卡均开放 HTTP API。本机和远程请求均需 API Key，默认每次打开应用时生成，请仅在可信隔离网络使用。</p>
+   <p id="moehint"></p>
+   <div id="plan"></div>
+  </div>
+ </section>
+ <section id="service" hidden>
+  <div class="title"><div><h1>服务接口</h1><p id="servetip">启动模型后可使用主机 IP 和 API Key 调用。</p></div><div class="line"><button id="bench" onclick="call('bench')">推理测速</button><button id="stop" class="danger" onclick="confirmStop()">停止模型</button></div></div>
+  <div id="live"></div>
+  <div class="card">
+   <div class="head"><h2>客户端连接</h2><span class="muted">模型别名 · liansuan</span></div>
+   <div id="urls"></div>
+   <div class="head apihead"><div class="line"><button class="on" id="ollbtn" onclick="sample('oll')">Ollama 兼容</button><button id="oaibtn" onclick="sample('oai')">OpenAI 兼容</button></div><button class="text" onclick="copy($('code').textContent)">复制 PowerShell</button></div>
+   <pre id="code"></pre><p>请把复制的密钥填入客户端 API Key 栏，或将环境变量 LIANSUAN_API_KEY 设为该密钥后运行示例。其他电脑请把示例中的 127.0.0.1 换成主机内网 IP。</p>
+  </div>
+ </section>
+ <section id="worker" hidden>
+  <div class="title"><div><h1>算力共享</h1><p>把这台电脑加入另一台调度主机。节点无需保存模型文件。</p></div></div>
+  <div class="card" id="worksetup">
+   <h2>选择共享资源</h2><div id="localHW"></div>
+   <div class="fields"><label>内网 IPv4<select id="bind"></select></label><label>共享设备<select id="sharemode"><option value="both">显卡 + CPU 与内存</option><option value="gpu">只共享显卡</option><option value="cpu">只共享 CPU 与内存</option></select></label><label>CPU 线程数<input type="number" min="1" id="threads"></label></div>
+   <p>共享内存供整层或 MoE 专家使用，按实际需求分配。线程数只影响 CPU 计算，不限制物理内存占用。</p>
+   <div class="notice"><i data-i="shield"></i><div><b>只连接你信任的主机</b><p>仅在隔离可信内网中使用。节点在所选地址监听 TCP 51681，连接经过加密和配对验证。llama.cpp RPC 仍属实验功能，获得配对码的主机可以向此机提交计算任务。</p></div></div>
+   <button class="primary" id="share" onclick="share()"><i data-i="share"></i>开启共享</button>
+  </div>
+  <div class="card" id="pairing" hidden></div>
+ </section>
+  <section id="logs" hidden><div class="title"><div><h1>运行日志</h1><p>保留本次会话最近 160 条记录。</p></div><div class="line"><button id="detect" onclick="this.disabled=true;call('detect')">重新检测显卡</button><button onclick="copy($('logtext').textContent)">复制日志</button></div></div><pre id="logtext"></pre></section>
+ </div>
+</main>
+<dialog id="nodesDlg"><h2>添加算力节点</h2><p>每行填写一个 IP 和四位数字配对码，用空格隔开。也可以粘贴节点复制的整行信息。</p>
+<textarea id="pairs" spellcheck="false" placeholder="192.168.1.21  0123&#10;192.168.1.22  5678"></textarea><p>连接成功后，配对信息会加密保存在此 Windows 账户下。可从历史节点中忘记。</p><p class="warn" id="pairError" hidden></p>
+<div class="actions"><button onclick="$('nodesDlg').close()">取消</button><button class="primary" id="addbtn" onclick="add()">连接节点</button></div></dialog>
+<dialog id="guide"><h2>如何组建集群</h2><ol>
+<li><b>准备网络</b><p>所有电脑安装同版联算台，使用隔离可信的有线内网。不要在公共网络开放共享，不要关闭防火墙。</p></li>
+<li><b>在计算机上开启共享</b><p>切换到「算力节点」，选择 IP 和资源，点击「开启共享」。只向调度主机传送配对信息。连接失败时检查所选网卡和节点防火墙是否允许主机访问 TCP 51681。</p></li>
+<li><b>在主机添加节点</b><p>在「集群总览」添加一台或多台节点。通过「模型部署」选择 GGUF。首次建议使用小模型与 4096 上下文。MoE 模型可以把专家分配到主机或节点的 CPU 内存。</p></li>
+<li><b>检查效果</b><p>启动后进入「服务接口」，查看实际权重和 token/s。先停止模型，再关闭节点共享。再次开启后可从历史节点一键重连。刷新配对码后请重新配对。</p></li>
+</ol><div class="actions"><button class="primary" onclick="$('guide').close()">知道了</button></div></dialog>
+<div id="toast" hidden></div>
+<script src="qrc:///qtwebchannel/qwebchannel.js"></script><script src="desk.js"></script></body></html>
